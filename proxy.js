@@ -21,14 +21,18 @@ http.createServer((req, res) => {
 
   const url = TARGET + req.url;
 
+  // Build headers from scratch — strip ALL browser-origin headers
+  const cleanHeaders = {};
+  for (const [k, v] of Object.entries(req.headers)) {
+    const key = k.toLowerCase();
+    if (key === 'origin' || key === 'referer' || key === 'host') continue;
+    cleanHeaders[key] = v;
+  }
+  cleanHeaders['host'] = new URL(TARGET).host;
+
   const proxyReq = https.request(url, {
     method: req.method,
-    headers: {
-      ...req.headers,
-      host: new URL(TARGET).host,
-      origin: new URL(TARGET).origin,
-      referer: TARGET + '/'
-    }
+    headers: cleanHeaders
   }, (proxyRes) => {
     res.writeHead(proxyRes.statusCode, proxyRes.headers);
     proxyRes.pipe(res);
